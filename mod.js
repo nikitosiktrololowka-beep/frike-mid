@@ -125,6 +125,7 @@
     var c=ce('div','card'); c.setAttribute('data-mod','1');
     c.innerHTML='<h2>Установка</h2><p class="mu sm2">Скачай приложение или поставь игру иконкой на телефон.</p>'+
       '<a class="b" href="frike-mid-mod-1.6.apk" target="_blank" rel="noopener">Скачать APK (Android)</a>'+
+      '<a class="b" href="frike-mid-mod-1.6.ipa" target="_blank" rel="noopener">Скачать IPA (iPhone)</a>'+
       '<a class="b d sm" href="USTANOVKA-IPA.txt" target="_blank" rel="noopener">Инструкция: IPA через ПК (txt)</a>'+
       '<a class="b d sm" href="USTANOVKA-IKONKA.txt" target="_blank" rel="noopener">Инструкция: иконка на телефоне (txt)</a>'+
       '<p class="mu sm2" style="margin-top:10px">Android: открой APK и установи. iPhone иконкой: открой сайт в Safari → «Поделиться» → «На экран „Домой“» → «Добавить».</p>';
