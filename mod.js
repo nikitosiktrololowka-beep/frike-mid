@@ -277,33 +277,63 @@
     for(var j=0;j<3;j++) s+=A[Math.floor(Math.random()*A.length)];
     return s;
   }
+  async function packSave(str){
+    if(window.CompressionStream){
+      try{
+        var cs=new CompressionStream('gzip');
+        var w=cs.writable.getWriter(); w.write(new TextEncoder().encode(str)); w.close();
+        var buf=await new Response(cs.readable).arrayBuffer();
+        var u=new Uint8Array(buf), bin='';
+        for(var i=0;i<u.length;i++) bin+=String.fromCharCode(u[i]);
+        return 'FM1'+btoa(bin);
+      }catch(e){}
+    }
+    return 'FM0'+encodeURIComponent(str);
+  }
+  async function unpackSave(code){
+    if(code.indexOf('FM1')===0){
+      var bin=atob(code.slice(3)), u=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+      var ds=new DecompressionStream('gzip');
+      var w=ds.writable.getWriter(); w.write(u); w.close();
+      var buf=await new Response(ds.readable).arrayBuffer();
+      return new TextDecoder().decode(buf);
+    }
+    if(code.indexOf('FM0')===0) return decodeURIComponent(code.slice(3));
+    throw new Error('bad');
+  }
   function transferCard(){
     var c=ce('div','card'); c.setAttribute('data-mod','1');
-    var have=LS.getItem(K_XFER)||'';
-    c.innerHTML='<h2>Код переноса</h2><p class="mu sm2">Создай код — прогресс сохранится в облаке. Введи этот же код на другом телефоне и жми «Восстановить».</p>'+
-      '<p class="mu sm2">Текущий код: <b id="mxferCur">'+(have||'—')+'</b></p>'+
-      '<button class="b" id="mxferNew" style="width:100%;margin-top:8px">'+(have?'Создать новый код':'Создать код')+'</button>'+
-      '<input class="inp" id="mxferIn" placeholder="Код, например 25#FdI" autocomplete="off" spellcheck="false" style="margin-top:10px">'+
+    c.innerHTML='<h2>Код переноса</h2><p class="mu sm2">Код хранит весь прогресс. Сохрани его и вставь на другом телефоне — игра продолжится с того же места.</p>'+
+      '<button class="b" id="mxferNew" style="width:100%">Создать код</button>'+
+      '<textarea class="inp" id="mxferOut" readonly style="width:100%;height:70px;margin-top:8px;display:none;font-size:11px" spellcheck="false"></textarea>'+
+      '<button class="b d sm" id="mxferCopy" style="width:100%;display:none">Скопировать код</button>'+
+      '<textarea class="inp" id="mxferIn" placeholder="Вставь сюда код переноса" style="width:100%;height:70px;margin-top:10px;font-size:11px" spellcheck="false"></textarea>'+
       '<button class="b d" id="mxferGo" style="width:100%;margin-top:8px">Восстановить по коду</button>'+
       '<p class="mstat" id="mxferSt"></p>';
     c.querySelector('#mxferNew').addEventListener('click', async function(){
       var st=c.querySelector('#mxferSt'); st.textContent='Создаю код…';
-      var code=genXfer(); var raw=LS.getItem('fk.save')||'{}';
-      try{
-        await cloudPut('xfer:'+code, raw);
-        LS.setItem(K_XFER, code);
-        c.querySelector('#mxferCur').textContent=code;
-        st.textContent='Готово! Твой код: '+code+' — сохрани его и вводи на другом телефоне.';
-      }catch(e){ st.textContent='Нет связи с облаком, попробуй ещё раз'; }
+      var raw=LS.getItem('fk.save')||'{}';
+      var code=await packSave(raw);
+      var out=c.querySelector('#mxferOut');
+      out.value=code; out.style.display='block';
+      c.querySelector('#mxferCopy').style.display='block';
+      st.textContent='Код готов ('+code.length+' симв.). Скопируй его.';
+    });
+    c.querySelector('#mxferCopy').addEventListener('click', function(){
+      var out=c.querySelector('#mxferOut');
+      try{ out.select(); out.setSelectionRange(0, 999999); document.execCommand('copy'); toast('Код скопирован'); }catch(e){}
     });
     c.querySelector('#mxferGo').addEventListener('click', async function(){
       var st=c.querySelector('#mxferSt');
-      var code=(c.querySelector('#mxferIn').value||'').trim().toUpperCase();
-      if(!code){ st.textContent='Введи код'; return; }
-      st.textContent='Проверяю код…';
-      var cloud=await cloudGet('xfer:'+code);
-      if(cloud){ LS.setItem(K_XFER, code); LS.setItem('fk.save', cloud); location.reload(); }
-      else st.textContent='Код не найден или неверный';
+      var code=(c.querySelector('#mxferIn').value||'').trim();
+      if(!code){ st.textContent='Вставь код в поле выше'; return; }
+      try{
+        var raw=await unpackSave(code);
+        JSON.parse(raw);
+        LS.setItem('fk.save', raw);
+        location.reload();
+      }catch(e){ st.textContent='Код не подошёл'; }
     });
     return c;
   }
