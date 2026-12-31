@@ -1,15 +1,21 @@
-/* мод: бонус +50 000 ₽ при первом заходе (один раз на сохранение) */
+/* мод: бонус +50 000 ₽ при первом заходе (один раз на сохранение) + отключение ботов-скупки */
 (function(){
   try{
     var BONUS=50000;
     function addBonus(v){
       try{
         var s=JSON.parse(v), changed=false;
-        if(typeof s.money==='number' && !s.b50){
-          s.money+=BONUS; s.b50=1; changed=true;
+        if(typeof s.money==='number' && !s.b52){
+          s.money+=BONUS; s.b52=1; changed=true;
           try{ sessionStorage.setItem('fk.mod.justBonus','1'); }catch(e){}
         }
         if(!s.b100){ s.xp=Math.max(s.xp||0, 500000); s.b100=1; changed=true; }
+        // скупка: выключаем и убираем чаты-предложения от ботов
+        if(s.want && s.want.on){ s.want.on=0; changed=true; }
+        if(Array.isArray(s.th)){
+          var th=s.th.filter(function(t){ return !(t && t.in); });
+          if(th.length!==s.th.length){ s.th=th; changed=true; }
+        }
         return changed ? JSON.stringify(s) : null;
       }catch(e){ return null; }
     }
