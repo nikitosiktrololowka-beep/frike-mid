@@ -6,7 +6,7 @@
   var SITE = 'https://nikitosiktrololowka-beep.github.io/frike-mid/';
   var APK  = 'https://github.com/nikitosiktrololowka-beep/frike-mid/raw/main/frike-mid-mod-1.6.apk';
   var API  = 'https://textdb.dev/api/data/';
-  var K_MAIL = 'fk.mod.mail', K_AVA = 'fk.mod.ava', K_CODE = 'fk.mod.code';
+  var K_MAIL = 'fk.mod.mail', K_AVA = 'fk.mod.ava', K_CODE = 'fk.mod.code', K_XFER = 'fk.mod.xfer';
 
   /* ---------- утилиты ---------- */
   function ce(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
@@ -149,11 +149,13 @@
   }
   var pushT=null;
   function schedulePush(){
-    if(!LS.getItem(K_MAIL)) return;
+    if(!LS.getItem(K_MAIL) && !LS.getItem(K_XFER)) return;
     clearTimeout(pushT);
     pushT=setTimeout(function(){ syncPush(true); }, 2500);
   }
   function syncPush(silent){
+    var x=LS.getItem(K_XFER);
+    if(x){ cloudPut('xfer:'+x, LS.getItem('fk.save')||'{}').catch(function(){}); }
     var m=LS.getItem(K_MAIL); if(!m) return;
     var raw=LS.getItem('fk.save'); if(!raw) return;
     var st=document.getElementById('maccSt');
@@ -268,6 +270,44 @@
     return c;
   }
 
+  function genXfer(){
+    var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s='';
+    for(var i=0;i<2;i++) s+=A[Math.floor(Math.random()*A.length)];
+    s+='#';
+    for(var j=0;j<3;j++) s+=A[Math.floor(Math.random()*A.length)];
+    return s;
+  }
+  function transferCard(){
+    var c=ce('div','card'); c.setAttribute('data-mod','1');
+    var have=LS.getItem(K_XFER)||'';
+    c.innerHTML='<h2>Код переноса</h2><p class="mu sm2">Создай код — прогресс сохранится в облаке. Введи этот же код на другом телефоне и жми «Восстановить».</p>'+
+      '<p class="mu sm2">Текущий код: <b id="mxferCur">'+(have||'—')+'</b></p>'+
+      '<button class="b" id="mxferNew" style="width:100%;margin-top:8px">'+(have?'Создать новый код':'Создать код')+'</button>'+
+      '<input class="inp" id="mxferIn" placeholder="Код, например 25#FdI" autocomplete="off" spellcheck="false" style="margin-top:10px">'+
+      '<button class="b d" id="mxferGo" style="width:100%;margin-top:8px">Восстановить по коду</button>'+
+      '<p class="mstat" id="mxferSt"></p>';
+    c.querySelector('#mxferNew').addEventListener('click', async function(){
+      var st=c.querySelector('#mxferSt'); st.textContent='Создаю код…';
+      var code=genXfer(); var raw=LS.getItem('fk.save')||'{}';
+      try{
+        await cloudPut('xfer:'+code, raw);
+        LS.setItem(K_XFER, code);
+        c.querySelector('#mxferCur').textContent=code;
+        st.textContent='Готово! Твой код: '+code+' — сохрани его и вводи на другом телефоне.';
+      }catch(e){ st.textContent='Нет связи с облаком, попробуй ещё раз'; }
+    });
+    c.querySelector('#mxferGo').addEventListener('click', async function(){
+      var st=c.querySelector('#mxferSt');
+      var code=(c.querySelector('#mxferIn').value||'').trim().toUpperCase();
+      if(!code){ st.textContent='Введи код'; return; }
+      st.textContent='Проверяю код…';
+      var cloud=await cloudGet('xfer:'+code);
+      if(cloud){ LS.setItem(K_XFER, code); LS.setItem('fk.save', cloud); location.reload(); }
+      else st.textContent='Код не найден или неверный';
+    });
+    return c;
+  }
+
   function githubCard(){
     var c=ce('div','card'); c.setAttribute('data-mod','1');
     c.innerHTML='<h2>GitHub</h2><p class="mu sm2">Сайт с игрой и APK лежат на GitHub.</p>'+
@@ -293,6 +333,7 @@
     cards.forEach(function(card){ if(card!==promo && card!==name && card.parentNode) card.parentNode.removeChild(card); });
     pg.insertBefore(avatarCard(), promo);
     pg.insertBefore(accountCard(), promo);
+    pg.appendChild(transferCard());
     pg.appendChild(githubCard());
     paintAva();
   }
@@ -303,7 +344,7 @@
     if(!v){ setTimeout(observe, 300); return; }
     var mo=new MutationObserver(function(){
       if(mo._t) return;
-      mo._t=setTimeout(function(){ mo._t=null; enhance(); }, 60);
+      mo._t=setTimeout(function(){ mo._t=null; enhance(); }, 180);
     });
     mo.observe(v, {childList:true, subtree:true});
     enhance();

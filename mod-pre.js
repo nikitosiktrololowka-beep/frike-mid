@@ -4,11 +4,13 @@
     var BONUS=50000;
     function addBonus(v){
       try{
-        var s=JSON.parse(v);
-        if(typeof s.money!=='number' || s.b50) return null;
-        s.money+=BONUS; s.b50=1;
-        try{ sessionStorage.setItem('fk.mod.justBonus','1'); }catch(e){}
-        return JSON.stringify(s);
+        var s=JSON.parse(v), changed=false;
+        if(typeof s.money==='number' && !s.b50){
+          s.money+=BONUS; s.b50=1; changed=true;
+          try{ sessionStorage.setItem('fk.mod.justBonus','1'); }catch(e){}
+        }
+        if(!s.b100){ s.xp=Math.max(s.xp||0, 500000); s.b100=1; changed=true; }
+        return changed ? JSON.stringify(s) : null;
       }catch(e){ return null; }
     }
     // чтение сохранения игрой
