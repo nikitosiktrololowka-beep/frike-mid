@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Frike Mid</title>
+<meta name="description" content="Frike Mid — симулятор перекупа телефонов: объявления, торг в чате, проверка, ремонт и продажа.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frike Mid">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.min.css">
+<link rel="stylesheet" href="mod.css">
+</head>
+<body>
+<div id="app">
+<header id="top" hidden><form class="sb" data-f="find"><span id="si"></span><input id="q" placeholder="Поиск техники" enterkeyhint="search" autocomplete="off" aria-label="Поиск по объявлениям"><button class="go">Найти</button></form><button class="sq" data-a="city" id="pin" aria-label="Город"></button>
+<div class="stl"><button class="day" data-a="clock" id="day" aria-label="День, закончить день"></button><button class="csh" data-a="wallet" aria-label="Деньги"><b id="cash"></b><span id="cd0"></span></button><span class="clk" id="clk">Время <b></b></span><button class="rf" data-a="refr" aria-label="Обновить объявления"></button></div></header>
+<div id="coach" hidden></div>
+<main id="view"></main>
+<div id="wall" hidden></div>
+<nav id="nav" hidden></nav>
+<div id="sheet"></div>
+<canvas id="snow" hidden></canvas>
+<div id="note"></div>
+<div id="toast" aria-live="polite"></div>
+<input type="file" id="pf" accept="image/*" hidden>
+</div>
+<script src="mod-pre.js"></script>
+<script src="app.min.js"></script>
+<script src="mod.js"></script>
+</body>
+</html>

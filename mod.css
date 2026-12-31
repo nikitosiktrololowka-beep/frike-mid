@@ -1,0 +1,11 @@
+/*MOD-OPT / server-side UI */
+#snow{display:none!important}
+#view>*{content-visibility:auto;contain-intrinsic-size:auto 120px}
+.card,.ad{contain:layout paint style}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+a.b,a.b:visited{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:14px;font-weight:700;text-decoration:none;margin-top:8px}
+.mrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.mrow .chip{flex:0 0 auto}
+.mprev{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#fff;color:#000;font:800 31px/1 var(--hj);flex:none}
+.mprev img{width:100%;height:100%;object-fit:cover;display:block}
+.mstat{font-size:13px;color:var(--mu);margin-top:6px}
