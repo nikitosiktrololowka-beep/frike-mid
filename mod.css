@@ -1,5 +1,4 @@
 /*MOD-OPT / server-side UI */
-#snow{display:none!important}
 #view>*{content-visibility:auto;contain-intrinsic-size:auto 120px}
 .card,.ad{contain:layout paint style}
 .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
