@@ -6,7 +6,7 @@
   var SITE = 'https://nikitosiktrololowka-beep.github.io/frike-mid/';
   var APK  = 'https://github.com/nikitosiktrololowka-beep/frike-mid/raw/main/frike-mid-mod-1.6.apk';
   var API  = 'https://textdb.dev/api/data/';
-  var K_MAIL = 'fk.mod.mail', K_AVA = 'fk.mod.ava';
+  var K_MAIL = 'fk.mod.mail', K_AVA = 'fk.mod.ava', K_CODE = 'fk.mod.code';
 
   /* ---------- утилиты ---------- */
   function ce(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
@@ -106,15 +106,46 @@
       return json;
     }catch(e){ console.warn('cloudGet',e); return null; }
   }
-  async function cloudPut(mail, json){
+  function genCode(){
+    var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', n=Math.floor(Math.random()*90+10), s='';
+    for(var i=0;i<3;i++) s+=A[Math.floor(Math.random()*A.length)];
+    return n+'#'+s;
+  }
+  async function cloudPut(mail, json, code){
     var k=keyFor(mail), e=await enc(json), CH=6000, n=Math.ceil(e.length/CH);
     for(var i=0;i<n;i++){
       var r=await fetch(API+k+'_'+i,{method:'POST',body:e.slice(i*CH,(i+1)*CH)});
       if(!r.ok) throw new Error('HTTP '+r.status);
     }
-    var r2=await fetch(API+k+'_m',{method:'POST',body:JSON.stringify({n:n,t:Date.now()})});
+    var meta={n:n,t:Date.now()};
+    if(code) meta.c=code;
+    var r2=await fetch(API+k+'_m',{method:'POST',body:JSON.stringify(meta)});
     if(!r2.ok) throw new Error('HTTP '+r2.status);
     return n;
+  }
+  async function sendMailCode(mail, code){
+    try{
+      var cfg = window.MOD_MAIL_CONFIG || {};
+      if(!cfg.serviceId || !cfg.templateId || !cfg.publicKey) return false;
+      var r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          service_id: cfg.serviceId, template_id: cfg.templateId, user_id: cfg.publicKey,
+          template_params: { to_email: mail, email: mail, to_name: mail, code: code, message: 'Код входа в Frike Mid: ' + code }
+        })
+      });
+      return r.ok;
+    }catch(e){ return false; }
+  }
+  async function cloudGetCode(mail){
+    try{
+      var k=keyFor(mail);
+      var r=await fetch(API+k+'_m',{cache:'no-store'});
+      if(!r.ok) return null;
+      var t=await r.text(); if(!t) return null;
+      var meta=JSON.parse(t);
+      return meta.c||null;
+    }catch(e){ return null; }
   }
   var pushT=null;
   function schedulePush(){
@@ -126,7 +157,7 @@
     var m=LS.getItem(K_MAIL); if(!m) return;
     var raw=LS.getItem('fk.save'); if(!raw) return;
     var st=document.getElementById('maccSt');
-    cloudPut(m, raw).then(function(){ if(st) st.textContent='Сохранено в аккаунт ✓'; })
+    cloudPut(m, raw, LS.getItem(K_CODE)||undefined).then(function(){ if(st) st.textContent='Сохранено в аккаунт ✓'; })
       .catch(function(e){ if(st) st.textContent='Нет связи с облаком, попробуем позже'; console.warn(e); });
   }
   // автосинхронизация при каждом сохранении игры
@@ -177,44 +208,50 @@
     var c=ce('div','card'); c.setAttribute('data-mod','1');
     var m=mail();
     if(!m){
-      c.innerHTML='<h2>Аккаунт Google</h2><p class="mu sm2">Войди по Gmail — прогресс сохранится в аккаунте и вернётся после удаления игры или на новом телефоне.</p>'+
+      c.innerHTML='<h2>Аккаунт Google</h2><p class="mu sm2">Войди по Gmail — на почту придёт код аккаунта. По коду прогресс вернётся после удаления игры или на новом телефоне.</p>'+
         '<input class="inp" id="maccMail" placeholder="твой@gmail.com" autocomplete="off" spellcheck="false">'+
-        '<button class="b" id="maccIn" style="margin-top:8px">Войти через Google</button>'+
+        '<button class="b" id="maccIn" style="margin-top:8px">Получить код на почту</button>'+
+        '<div id="maccStep2" style="display:none;margin-top:8px">'+
+          '<input class="inp" id="maccCodeIn" placeholder="Код из письма, например 25#FdI" autocomplete="off" spellcheck="false">'+
+          '<button class="b" id="maccCodeGo" style="margin-top:8px">Войти с кодом</button>'+
+        '</div>'+
         '<p class="mstat" id="maccSt"></p><div id="maccChoice"></div>';
+      var stepMail='';
       c.querySelector('#maccIn').addEventListener('click', async function(){
         var inp=c.querySelector('#maccMail'), st=c.querySelector('#maccSt');
         var ml=(inp.value||'').trim().toLowerCase();
         if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ml)){ st.textContent='Впиши адрес Gmail, например name@gmail.com'; return; }
         st.textContent='Проверяю аккаунт…';
+        var exists=await cloudGetCode(ml);
+        stepMail=ml;
+        var code=genCode();
+        LS.setItem(K_CODE, code);
+        st.textContent='Отправляю код на '+ml+'…';
+        var sent=false;
+        try{ sent = await sendMailCode(ml, code); }catch(e){}
+        try{
+          await cloudPut(ml, LS.getItem('fk.save')||'{}', code);
+          st.textContent = sent ? ('Код отправлен на '+ml+'. Проверь почту (и спам).')
+                                : ('Почта не настроена — код: '+code+' (запиши его)');
+        }catch(e){ st.textContent='Нет связи с облаком. Код: '+code; }
+        c.querySelector('#maccStep2').style.display='block';
+      });
+      c.querySelector('#maccCodeGo').addEventListener('click', async function(){
+        var st=c.querySelector('#maccSt');
+        var v=(c.querySelector('#maccCodeIn').value||'').trim().toUpperCase();
+        var ml=stepMail||(c.querySelector('#maccMail').value||'').trim().toLowerCase();
+        if(!v){ st.textContent='Введи код из письма'; return; }
+        var real=await cloudGetCode(ml);
+        if(real && v!==String(real).toUpperCase()){ st.textContent='Код не подошёл. Проверь письмо или запроси новый.'; return; }
         var cloud=await cloudGet(ml);
-        if(cloud){
-          var box=c.querySelector('#maccChoice');
-          box.innerHTML='<p class="mu sm2" style="margin-top:10px">В аккаунте уже есть сохранение.</p>'+
-            '<button class="b sm" id="maccPull" style="width:100%">Загрузить прогресс из аккаунта</button>'+
-            '<button class="b d sm" id="maccOver" style="width:100%;margin-top:8px">Сохранить текущий прогресс в аккаунт</button>';
-          st.textContent='';
-          box.querySelector('#maccPull').addEventListener('click', function(){
-            LS.setItem(K_MAIL, ml);
-            LS.setItem('fk.save', cloud);
-            location.reload();
-          });
-          box.querySelector('#maccOver').addEventListener('click', function(){
-            LS.setItem(K_MAIL, ml);
-            var raw=LS.getItem('fk.save');
-            cloudPut(ml, raw).then(function(){ toast('Прогресс сохранён в аккаунт'); refresh(); })
-              .catch(function(){ toast('Нет связи с облаком'); });
-          });
-        } else {
-          LS.setItem(K_MAIL, ml);
-          var raw=LS.getItem('fk.save');
-          st.textContent='Создаю аккаунт…';
-          try{ await cloudPut(ml, raw); st.textContent='Готово: прогресс сохранён ✓'; }
-          catch(e){ st.textContent='Не удалось связаться с облаком'; }
-          setTimeout(refresh, 700);
-        }
+        LS.setItem(K_MAIL, ml); LS.setItem(K_CODE, v);
+        if(cloud){ LS.setItem('fk.save', cloud); }
+        toast('Вы вошли: '+ml);
+        location.reload();
       });
     } else {
-      c.innerHTML='<h2>Аккаунт Google</h2><p class="mu sm2">Вы вошли как <b>'+m.replace(/</g,'&lt;')+'</b>. Прогресс автоматически сохраняется в облаке и не пропадёт при удалении игры.</p>'+
+      if(!LS.getItem(K_CODE)) LS.setItem(K_CODE, genCode());
+      c.innerHTML='<h2>Аккаунт Google</h2><p class="mu sm2">Вы вошли как <b>'+m.replace(/</g,'&lt;')+'</b>. Код аккаунта: <b>'+LS.getItem(K_CODE)+'</b>. Прогресс автоматически сохраняется в облаке.</p>'+
         '<button class="b d sm" id="maccPush" style="width:100%">Сохранить сейчас</button>'+
         '<button class="b d sm" id="maccPull" style="width:100%;margin-top:8px">Загрузить из аккаунта</button>'+
         '<button class="b d sm" id="maccOut" style="width:100%;margin-top:8px">Выйти</button>'+
