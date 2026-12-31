@@ -1,6 +1,5 @@
-/*MOD-OPT / server-side UI */
-#view>*{content-visibility:auto;contain-intrinsic-size:auto 120px}
-.card,.ad{contain:layout paint style}
+/* Frike Mid mod styles (безопасная оптимизация: без content-visibility/contain) */
+img{decoding:async}
 .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 a.b,a.b:visited{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:14px;font-weight:700;text-decoration:none;margin-top:8px}
 .mrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
@@ -8,3 +7,15 @@ a.b,a.b:visited{display:flex;align-items:center;justify-content:center;gap:8px;m
 .mprev{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#fff;color:#000;font:800 31px/1 var(--hj);flex:none}
 .mprev img{width:100%;height:100%;object-fit:cover;display:block}
 .mstat{font-size:13px;color:var(--mu);margin-top:6px}
+
+/* FMM / MOD на стартовом экране */
+.start .fk[data-fmm]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.start .fk[data-fmm] .fmm-logo{font:800 clamp(64px,22vw,132px)/0.95 var(--hj);letter-spacing:4px;color:#fff;text-shadow:0 0 28px rgba(255,255,255,.25)}
+.start .fk[data-fmm] .fmm-mod{font:700 clamp(18px,5vw,28px)/1 var(--hj);letter-spacing:10px;color:#a0a0aa;padding-left:10px}
+
+/* пасхалка «Вклад» (радужное свечение) */
+.card.egg-rainbow{position:relative;isolation:isolate}
+.card.egg-rainbow::before{content:"";position:absolute;inset:-4px;border-radius:22px;z-index:-1;
+  background:conic-gradient(#ff2d55,#ff9500,#ffe600,#34c759,#00c7ff,#5856d6,#ff2d55);
+  filter:blur(7px);opacity:.95;animation:eggHue 2.4s linear infinite}
+@keyframes eggHue{to{filter:blur(7px) hue-rotate(360deg)}}
