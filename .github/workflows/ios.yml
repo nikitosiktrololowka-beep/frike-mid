@@ -1,0 +1,33 @@
+name: ios
+
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          set -e
+          APP=build/Payload/FrikeMid.app
+          mkdir -p "$APP"
+          xcrun -sdk iphoneos swiftc -target arm64-apple-ios14.0 -O -o "$APP/FrikeMid" ios/main.swift
+          cp ios/Info.plist "$APP/Info.plist"
+          cp "ios/AppIcon60x60@2x.png" "$APP/AppIcon60x60@2x.png"
+          cp "ios/AppIcon60x60@3x.png" "$APP/AppIcon60x60@3x.png"
+          cd build
+          zip -q -r ../FrikeMid.ipa Payload
+          ls -la ../FrikeMid.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: FrikeMid.ipa
